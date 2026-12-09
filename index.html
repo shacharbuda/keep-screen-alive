@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Screen Keep-Alive</title>
+  
+  <!-- Lightbulb Favicon (Embedded Data URL) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffd700'><path d='M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7zm-3 18a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9v1z'/></svg>">
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      transition: background 0.3s ease;
+    }
+    .status {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin-bottom: 1rem;
+    }
+    button {
+      padding: 12px 24px;
+      font-size: 1rem;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="statusText" class="status">Initializing Wake Lock...</div>
+  <button id="toggleBtn" onclick="toggleWakeLock()">Disable Wake Lock</button>
+
+  <script>
+    let wakeLock = null;
+    const statusText = document.getElementById('statusText');
+    const btn = document.getElementById('toggleBtn');
+
+    async function requestWakeLock() {
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        statusText.innerText = "Screen Lock: ACTIVE";
+        btn.innerText = "Disable Wake Lock";
+        document.body.style.backgroundColor = "#e6ffe6";
+
+        wakeLock.addEventListener('release', () => {
+          if (wakeLock !== null) {
+            statusText.innerText = "Screen Lock: INACTIVE";
+          }
+        });
+      } catch (err) {
+        statusText.innerText = `Error: ${err.message}`;
+        document.body.style.backgroundColor = "#ffe6e6";
+      }
+    }
+
+    async function toggleWakeLock() {
+      if (!wakeLock) {
+        await requestWakeLock();
+      } else {
+        await wakeLock.release();
+        wakeLock = null;
+        statusText.innerText = "Screen Lock: INACTIVE";
+        btn.innerText = "Enable Wake Lock";
+        document.body.style.backgroundColor = "#ffffff";
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', requestWakeLock);
+
+    document.addEventListener('visibilitychange', async () => {
+      if (wakeLock !== null && document.visibilityState === 'visible') {
+        await requestWakeLock();
+      }
+    });
+  </script>
+</body>
+</html>
